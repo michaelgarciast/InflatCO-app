@@ -31,6 +31,9 @@ export type Product = {
 	baseSize: string;
 };
 
+// Selección del ProductPicker: producto del catálogo o datos para crear uno nuevo
+export type ProductSelection = { productId: string } | { product: NewProduct };
+
 export type ReceiptStatus = 'unreadable' | 'draft' | 'confirmed';
 export type UnreadableReason = 'borrosa' | 'oscura' | 'cortada' | 'reflejo' | 'no_es_factura';
 
@@ -65,6 +68,9 @@ export type ReceiptItem = {
 };
 
 export type ReceiptImage = { id: string; position: number };
+
+// Respuesta de GET /receipts/:id/images (URL firmada de 5 min)
+export type SignedImage = ReceiptImage & { url: string };
 
 export type StoreSummary = { id: string; name: string; type: StoreType };
 
