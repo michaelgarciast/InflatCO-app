@@ -19,10 +19,14 @@
 	}
 </script>
 
-<div class="space-y-4">
-	<div>
-		<a href={resolve('/')} class="text-sm underline">← Volver</a>
-		<h1 class="text-2xl font-semibold">Productos</h1>
+<svelte:head>
+	<title>Productos · InflatCO</title>
+</svelte:head>
+
+<div class="space-y-5">
+	<div class="space-y-1">
+		<h1 class="text-2xl font-semibold tracking-tight">Productos</h1>
+		<p class="text-sm text-muted">Tu catálogo y el tamaño de cada empaque</p>
 	</div>
 
 	<form
@@ -36,27 +40,27 @@
 			type="search"
 			bind:value={q}
 			placeholder="Buscar producto…"
-			class="min-w-0 flex-1 rounded-lg border p-3"
+			class="input min-w-0 flex-1"
 		/>
-		<button class="shrink-0 rounded-lg bg-black px-4 text-white">Buscar</button>
+		<button class="btn btn-primary shrink-0">Buscar</button>
 	</form>
 
-	<ul class="divide-y rounded-lg border">
+	<ul class="card divide-y divide-line">
 		{#each data.products as product (product.id)}
 			<li>
 				<a
 					href={resolve('/productos/[id]', { id: product.id })}
-					class="flex items-baseline justify-between gap-2 p-3"
+					class="flex items-center justify-between gap-3 p-4 transition-colors hover:bg-elevated"
 				>
 					<span class="min-w-0">
 						<span class="block truncate font-medium">{product.name}</span>
-						<span class="text-sm text-gray-500">{product.category}</span>
+						<span class="mt-0.5 block text-xs text-muted">{product.category}</span>
 					</span>
-					<span class="shrink-0 text-sm text-gray-500">{formatSize(product)}</span>
+					<span class="chip shrink-0 bg-elevated text-muted">{formatSize(product)}</span>
 				</a>
 			</li>
 		{:else}
-			<li class="p-3 text-gray-500">
+			<li class="p-6 text-center text-sm text-muted">
 				{searched ? 'No hay productos con ese nombre' : 'Todavía no hay productos en el catálogo'}
 			</li>
 		{/each}

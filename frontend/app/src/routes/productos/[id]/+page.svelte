@@ -3,8 +3,9 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { SvelteURL } from 'svelte/reactivity';
-	import { api } from '#lib/api.ts';
+	import Icon from '#lib/components/Icon.svelte';
 	import TrendBadge from '#lib/components/TrendBadge.svelte';
+	import { api } from '#lib/api.ts';
 	import { formatBaseUnitPrice, formatDate, formatPackagePrice, formatSize } from '#lib/format.ts';
 	import { errorMessage, storeTypeLabels } from '#lib/messages.ts';
 	import { baseUnits, type BaseUnit, type Product, type StoreType } from '#lib/types.ts';
@@ -28,6 +29,8 @@
 	let storeId = $derived(param('storeId'));
 	let from = $derived(param('from'));
 	let to = $derived(param('to'));
+
+	const filterCount = $derived([storeType, storeId, from, to].filter(Boolean).length);
 
 	$effect(() => {
 		if (!editing) {
@@ -81,27 +84,39 @@
 	}
 </script>
 
-<div class="space-y-6">
-	<div>
-		<a href={resolve('/productos')} class="text-sm underline">← Productos</a>
-		<h1 class="text-2xl font-semibold">{product.name}</h1>
-		<p class="text-sm text-gray-500">
-			{product.category} · empaque {formatSize(product)}
-		</p>
-	</div>
+<svelte:head>
+	<title>{product.name} · InflatCO</title>
+</svelte:head>
+
+<div class="space-y-5">
+	<header class="flex items-center gap-3">
+		<a
+			href={resolve('/productos')}
+			class="btn btn-ghost btn-sm -ml-2 shrink-0"
+			aria-label="Volver a productos"
+		>
+			<Icon name="left" class="size-5" />
+		</a>
+		<div class="min-w-0 flex-1">
+			<h1 class="truncate text-xl font-semibold tracking-tight">{product.name}</h1>
+			<p class="truncate text-xs text-muted">
+				{product.category} · empaque {formatSize(product)}
+			</p>
+		</div>
+	</header>
 
 	{#if editing}
-		<div class="space-y-3 rounded-lg border p-3">
-			<label class="block text-sm">
+		<div class="card space-y-3 p-4">
+			<label class="label mb-0">
 				Nombre
-				<input type="text" bind:value={name} class="mt-1 w-full rounded-lg border p-2" />
+				<input type="text" bind:value={name} class="input mt-1.5" />
 			</label>
-			<label class="block text-sm">
+			<label class="label mb-0">
 				Categoría
-				<input type="text" bind:value={category} class="mt-1 w-full rounded-lg border p-2" />
+				<input type="text" bind:value={category} class="input mt-1.5" />
 			</label>
-			<div class="grid grid-cols-2 gap-2">
-				<label class="block text-sm">
+			<div class="grid grid-cols-2 gap-3">
+				<label class="label mb-0">
 					Tamaño del empaque
 					<input
 						type="number"
@@ -109,12 +124,12 @@
 						min="0.001"
 						step="any"
 						inputmode="decimal"
-						class="mt-1 w-full rounded-lg border p-2"
+						class="input mt-1.5"
 					/>
 				</label>
-				<label class="block text-sm">
+				<label class="label mb-0">
 					Unidad
-					<select bind:value={baseUnit} class="mt-1 w-full rounded-lg border p-2">
+					<select bind:value={baseUnit} class="input mt-1.5">
 						{#each baseUnits as unit (unit)}
 							<option value={unit}>{unit}</option>
 						{/each}
@@ -122,11 +137,11 @@
 				</label>
 			</div>
 			{#if baseUnit !== product.baseUnit || Number(baseSize) !== Number(product.baseSize)}
-				<p class="text-xs text-gray-500">
+				<p class="text-xs text-muted">
 					Se recalcularán los precios de las compras ya registradas de este producto.
 				</p>
 			{/if}
-			{#if error}<p class="text-sm text-red-600">{error}</p>{/if}
+			{#if error}<p class="alert alert-danger">{error}</p>{/if}
 			<div class="flex gap-2">
 				<button
 					type="button"
@@ -135,7 +150,7 @@
 						error = '';
 					}}
 					disabled={busy}
-					class="flex-1 rounded-lg border p-2 disabled:opacity-50"
+					class="btn btn-outline btn-sm flex-1"
 				>
 					Cancelar
 				</button>
@@ -143,14 +158,14 @@
 					type="button"
 					onclick={save}
 					disabled={busy || !valid}
-					class="flex-1 rounded-lg bg-black p-2 text-white disabled:opacity-50"
+					class="btn btn-primary btn-sm flex-1"
 				>
 					{busy ? 'Guardando…' : 'Guardar'}
 				</button>
 			</div>
 		</div>
 	{:else}
-		<button type="button" onclick={() => (editing = true)} class="w-full rounded-lg border p-3">
+		<button type="button" onclick={() => (editing = true)} class="btn btn-outline btn-sm w-full">
 			Editar producto
 		</button>
 	{/if}
@@ -160,64 +175,74 @@
 			e.preventDefault();
 			void applyFilters();
 		}}
-		class="space-y-2 rounded-lg border p-3"
 	>
-		<p class="text-sm font-medium">Filtros del historial</p>
-		<div class="grid grid-cols-2 gap-2">
-			<select bind:value={storeType} class="w-full rounded-lg border p-2">
-				<option value="">Todos los tipos</option>
-				{#each Object.keys(storeTypeLabels) as type (type)}
-					<option value={type}>{storeTypeLabels[type as StoreType]}</option>
-				{/each}
-			</select>
-			<select bind:value={storeId} class="w-full rounded-lg border p-2">
-				<option value="">Todas las tiendas</option>
-				{#each data.stores as store (store.id)}
-					<option value={store.id}>{store.name}</option>
-				{/each}
-			</select>
-			<input
-				type="date"
-				bind:value={from}
-				aria-label="Desde"
-				class="w-full rounded-lg border p-2"
-			/>
-			<input type="date" bind:value={to} aria-label="Hasta" class="w-full rounded-lg border p-2" />
-		</div>
-		<div class="flex gap-2">
-			<button class="flex-1 rounded-lg bg-black p-2 text-white">Filtrar</button>
-			<a
-				href={resolve('/productos/[id]', { id: product.id })}
-				class="flex-1 rounded-lg border p-2 text-center"
-			>
-				Quitar filtros
-			</a>
-		</div>
+		<details class="card group">
+			<summary class="flex cursor-pointer items-center gap-2 px-4 py-3 text-sm font-medium">
+				<Icon name="filter" class="size-4 text-muted" />
+				Filtros del historial
+				{#if filterCount}
+					<span class="chip bg-elevated text-ink">{filterCount}</span>
+				{/if}
+				<Icon
+					name="chevron"
+					class="ml-auto size-4 text-muted transition-transform group-open:rotate-180"
+				/>
+			</summary>
+			<div class="grid grid-cols-2 gap-3 border-t border-line p-4">
+				<select bind:value={storeType} aria-label="Tipo de tienda" class="input">
+					<option value="">Todos los tipos</option>
+					{#each Object.keys(storeTypeLabels) as type (type)}
+						<option value={type}>{storeTypeLabels[type as StoreType]}</option>
+					{/each}
+				</select>
+				<select bind:value={storeId} aria-label="Tienda" class="input">
+					<option value="">Todas las tiendas</option>
+					{#each data.stores as store (store.id)}
+						<option value={store.id}>{store.name}</option>
+					{/each}
+				</select>
+				<input type="date" bind:value={from} aria-label="Desde" class="input" />
+				<input type="date" bind:value={to} aria-label="Hasta" class="input" />
+			</div>
+			<div class="flex gap-2 border-t border-line p-4">
+				<button class="btn btn-primary btn-sm flex-1">Filtrar</button>
+				{#if filterCount}
+					<a
+						href={resolve('/productos/[id]', { id: product.id })}
+						class="btn btn-outline btn-sm flex-1"
+					>
+						Quitar
+					</a>
+				{/if}
+			</div>
+		</details>
 	</form>
 
-	<div class="space-y-2">
-		<h2 class="font-medium">Historial de precios</h2>
-		<ul class="divide-y rounded-lg border">
+	<div class="space-y-3">
+		<h2 class="font-semibold tracking-tight">Historial de precios</h2>
+		<ul class="card divide-y divide-line">
 			{#each history.data as row (row.receiptId)}
-				<li class="space-y-2 p-3">
+				<li class="space-y-2 p-4">
 					<div class="flex items-start justify-between gap-2">
-						<div>
+						<div class="min-w-0">
 							<p class="font-medium">{formatDate(row.purchasedAt)}</p>
-							<p class="text-sm text-gray-500">
+							<p class="mt-0.5 text-xs text-muted">
 								{row.store.name} · {storeTypeLabels[row.store.type]}
 							</p>
 						</div>
 						<TrendBadge trend={row.trend} changePct={row.changePct} />
 					</div>
 					<div class="flex items-baseline justify-between gap-2">
-						<p class="font-semibold">{formatBaseUnitPrice(row.unitPriceBase, product.baseUnit)}</p>
-						<p class="text-sm text-gray-500">
+						<p class="font-semibold tabular-nums">
+							{formatBaseUnitPrice(row.unitPriceBase, product.baseUnit)}
+						</p>
+						<p class="text-xs text-muted">
 							{formatPackagePrice(row.unitPriceBase, product.baseSize)} por empaque
 						</p>
 					</div>
 				</li>
 			{:else}
-				<li class="p-3 text-gray-500">No hay compras con esos filtros</li>
+				<li class="p-6 text-center text-sm text-muted">No hay compras con esos filtros</li>
 			{/each}
 		</ul>
 	</div>

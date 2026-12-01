@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import favicon from '#lib/assets/favicon.svg';
 	import { api, ApiError } from '#lib/api.ts';
 
 	const token = $derived(page.url.searchParams.get('token'));
@@ -56,68 +57,98 @@
 	}
 </script>
 
-{#if token}
-	<form onsubmit={submit} class="space-y-4 pt-16">
-		<h1 class="text-2xl font-semibold">Nueva contraseña</h1>
-		<input
-			type="password"
-			required
-			minlength="12"
-			autocomplete="new-password"
-			placeholder="Contraseña (mínimo 12 caracteres)"
-			bind:value={password}
-			class="w-full rounded-lg border p-3"
-		/>
-		<input
-			type="password"
-			required
-			minlength="12"
-			autocomplete="new-password"
-			placeholder="Repetir contraseña"
-			bind:value={password2}
-			class="w-full rounded-lg border p-3"
-		/>
-		{#if error}<p class="text-red-600">{error}</p>{/if}
-		{#if slow}<p class="text-gray-500">El servidor está despertando…</p>{/if}
-		<button
-			disabled={loading}
-			class="w-full rounded-lg bg-black p-3 text-white disabled:opacity-50"
-		>
-			{loading ? 'Guardando…' : 'Guardar contraseña'}
-		</button>
-	</form>
-{:else if sent}
-	<div class="space-y-4 pt-16">
-		<h1 class="text-2xl font-semibold">Revisa tu correo</h1>
-		<p class="text-gray-600">
-			Si el correo está registrado, te llegó un enlace para restablecer la contraseña. El enlace
-			vence en 1 hora.
-		</p>
-		<p class="text-center text-sm">
-			<a href={resolve('/login')} class="underline">Volver a iniciar sesión</a>
-		</p>
+<svelte:head>
+	<title>Recuperar contraseña · InflatCO</title>
+</svelte:head>
+
+<div class="flex flex-1 flex-col justify-center gap-8 py-8">
+	<div class="flex flex-col items-center gap-3">
+		<img src={favicon} alt="" class="size-12" />
+		<p class="text-lg font-semibold tracking-tight">InflatCO</p>
 	</div>
-{:else}
-	<form onsubmit={submit} class="space-y-4 pt-16">
-		<h1 class="text-2xl font-semibold">Recuperar contraseña</h1>
-		<input
-			type="email"
-			required
-			autocomplete="email"
-			placeholder="Correo"
-			bind:value={email}
-			class="w-full rounded-lg border p-3"
-		/>
-		{#if error}<p class="text-red-600">{error}</p>{/if}
-		{#if slow}<p class="text-gray-500">El servidor está despertando…</p>{/if}
-		<button
-			disabled={loading}
-			class="w-full rounded-lg bg-black p-3 text-white disabled:opacity-50"
-		>
-			{loading ? 'Enviando…' : 'Enviar enlace'}
-		</button>
+
+	{#if token}
+		<form onsubmit={submit} class="card space-y-4 p-5">
+			<div class="space-y-1">
+				<h1 class="text-xl font-semibold tracking-tight">Nueva contraseña</h1>
+				<p class="text-sm text-muted">Crea una contraseña de al menos 12 caracteres</p>
+			</div>
+
+			<label class="label">
+				Contraseña
+				<input
+					type="password"
+					required
+					minlength="12"
+					autocomplete="new-password"
+					placeholder="••••••••"
+					bind:value={password}
+					class="input"
+				/>
+			</label>
+			<label class="label">
+				Repetir contraseña
+				<input
+					type="password"
+					required
+					minlength="12"
+					autocomplete="new-password"
+					placeholder="••••••••"
+					bind:value={password2}
+					class="input"
+				/>
+			</label>
+
+			{#if error}<p class="alert alert-danger">{error}</p>{/if}
+			{#if slow}<p class="text-sm text-muted">El servidor está despertando…</p>{/if}
+
+			<button disabled={loading} class="btn btn-primary w-full">
+				{loading ? 'Guardando…' : 'Guardar contraseña'}
+			</button>
+		</form>
+	{:else if sent}
+		<div class="card space-y-3 p-6 text-center">
+			<h1 class="text-xl font-semibold tracking-tight">Revisa tu correo</h1>
+			<p class="text-sm text-muted">
+				Si el correo está registrado, te llegó un enlace para restablecer la contraseña. El enlace
+				vence en 1 hora.
+			</p>
+		</div>
 		<p class="text-center text-sm">
-			<a href={resolve('/login')} class="underline">Volver a iniciar sesión</a>
+			<a href={resolve('/login')} class="text-muted underline underline-offset-2 hover:text-ink">
+				Volver a iniciar sesión
+			</a>
 		</p>
-	</form>
-{/if}
+	{:else}
+		<form onsubmit={submit} class="card space-y-4 p-5">
+			<div class="space-y-1">
+				<h1 class="text-xl font-semibold tracking-tight">Recuperar contraseña</h1>
+				<p class="text-sm text-muted">Te enviamos un enlace para restablecerla</p>
+			</div>
+
+			<label class="label">
+				Correo
+				<input
+					type="email"
+					required
+					autocomplete="email"
+					placeholder="tucorreo@ejemplo.com"
+					bind:value={email}
+					class="input"
+				/>
+			</label>
+
+			{#if error}<p class="alert alert-danger">{error}</p>{/if}
+			{#if slow}<p class="text-sm text-muted">El servidor está despertando…</p>{/if}
+
+			<button disabled={loading} class="btn btn-primary w-full">
+				{loading ? 'Enviando…' : 'Enviar enlace'}
+			</button>
+		</form>
+		<p class="text-center text-sm">
+			<a href={resolve('/login')} class="text-muted underline underline-offset-2 hover:text-ink">
+				Volver a iniciar sesión
+			</a>
+		</p>
+	{/if}
+</div>

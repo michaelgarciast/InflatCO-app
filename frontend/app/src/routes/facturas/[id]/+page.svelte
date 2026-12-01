@@ -1,20 +1,17 @@
 <script lang="ts">
 	import { goto, invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { api } from '#lib/api.ts';
-	import { compressImages } from '#lib/compress.ts';
+	import Icon from '#lib/components/Icon.svelte';
 	import ItemFields from '#lib/components/ItemFields.svelte';
 	import ItemRow from '#lib/components/ItemRow.svelte';
 	import PhotoPicker from '#lib/components/PhotoPicker.svelte';
 	import ProductPicker from '#lib/components/ProductPicker.svelte';
 	import ReadingScreen from '#lib/components/ReadingScreen.svelte';
+	import StatusBadge from '#lib/components/StatusBadge.svelte';
+	import { api } from '#lib/api.ts';
+	import { compressImages } from '#lib/compress.ts';
 	import { formatCOP, formatDate } from '#lib/format.ts';
-	import {
-		errorMessage,
-		statusLabels,
-		storeTypeLabels,
-		unreadableMessages
-	} from '#lib/messages.ts';
+	import { errorMessage, storeTypeLabels, unreadableMessages } from '#lib/messages.ts';
 	import type { ProductSelection, SignedImage, Unit } from '#lib/types.ts';
 	import type { PageProps } from './$types';
 
@@ -217,80 +214,74 @@
 	}
 </script>
 
+<svelte:head>
+	<title>{detail.store.name} · InflatCO</title>
+</svelte:head>
+
 {#if sending}
 	<ReadingScreen />
 {:else}
-	<div class="space-y-6">
-		<div>
-			<a href={resolve('/')} class="text-sm underline">← Volver</a>
-			<h1 class="text-2xl font-semibold">{detail.store.name}</h1>
-			<p class="text-sm text-gray-500">
-				{storeTypeLabels[detail.store.type]} · {formatDate(receipt.purchasedAt)} ·
-				{formatCOP(receipt.total)} · {statusLabels[receipt.status]}
-			</p>
-		</div>
+	<div class="space-y-5">
+		<header class="flex items-center gap-3">
+			<a href={resolve('/')} class="btn btn-ghost btn-sm -ml-2 shrink-0" aria-label="Volver">
+				<Icon name="left" class="size-5" />
+			</a>
+			<div class="min-w-0 flex-1">
+				<h1 class="truncate text-xl font-semibold tracking-tight">{detail.store.name}</h1>
+				<p class="truncate text-xs text-muted">
+					{storeTypeLabels[detail.store.type]} · {formatDate(receipt.purchasedAt)}
+				</p>
+			</div>
+			<StatusBadge status={receipt.status} />
+		</header>
 
 		{#if detail.warning}
-			<p class="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
-				{detail.warning}
-			</p>
+			<p class="alert alert-warning">{detail.warning}</p>
 		{/if}
 		{#if detail.message}
-			<p class="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
-				{detail.message}
-			</p>
+			<p class="alert alert-warning">{detail.message}</p>
 		{/if}
 
 		{#if receipt.status === 'unreadable'}
-			<p class="rounded-lg border border-red-300 bg-red-50 p-3">
-				{unreadableMessages[receipt.unreadableReason ?? 'borrosa']}
-			</p>
+			<p class="alert alert-danger">{unreadableMessages[receipt.unreadableReason ?? 'borrosa']}</p>
 
-			<PhotoPicker bind:files={retake} />
+			<div class="space-y-3">
+				<PhotoPicker bind:files={retake} />
 
-			{#if error}<p class="text-red-600">{error}</p>{/if}
+				{#if error}<p class="alert alert-danger">{error}</p>{/if}
 
-			<button
-				disabled={!retake.length || busy}
-				onclick={retakePhotos}
-				class="w-full rounded-lg bg-black p-3 text-white disabled:opacity-50"
-			>
-				Tomar de nuevo
-			</button>
-			<button
-				disabled={busy}
-				onclick={manual}
-				class="w-full rounded-lg border p-3 disabled:opacity-50"
-			>
-				Registrar a mano
-			</button>
-			<button
-				disabled={busy || loadingPhotos}
-				onclick={showPhotos}
-				class="w-full rounded-lg border p-3 disabled:opacity-50"
-			>
-				{loadingPhotos ? 'Cargando…' : 'Ver la foto'}
-			</button>
-			<button
-				disabled={busy}
-				onclick={remove}
-				class="w-full rounded-lg border border-red-300 p-3 text-red-600 disabled:opacity-50"
-			>
-				Eliminar
-			</button>
+				<button
+					disabled={!retake.length || busy}
+					onclick={retakePhotos}
+					class="btn btn-primary w-full"
+				>
+					Tomar de nuevo
+				</button>
+				<button disabled={busy} onclick={manual} class="btn btn-outline w-full">
+					Registrar a mano
+				</button>
+				<button
+					disabled={busy || loadingPhotos}
+					onclick={showPhotos}
+					class="btn btn-outline w-full"
+				>
+					{loadingPhotos ? 'Cargando…' : 'Ver la foto'}
+				</button>
+				<button disabled={busy} onclick={remove} class="btn btn-danger w-full"> Eliminar </button>
+			</div>
 		{:else if receipt.status === 'draft'}
-			<div class="grid grid-cols-2 gap-2 rounded-lg border p-3">
-				<label class="block text-sm">
+			<div class="card grid grid-cols-2 gap-3 p-4">
+				<label class="label mb-0">
 					Fecha
 					<input
 						type="date"
 						bind:value={editDate}
 						max={today}
 						oninput={() => (headerTouched = true)}
-						class="mt-1 w-full rounded-lg border p-2"
+						class="input mt-1.5"
 					/>
 				</label>
-				<label class="block text-sm">
+				<label class="label mb-0">
 					Total
 					<input
 						type="number"
@@ -298,33 +289,30 @@
 						min="1"
 						step="1"
 						inputmode="numeric"
+						placeholder="0"
 						oninput={() => (headerTouched = true)}
-						class="mt-1 w-full rounded-lg border p-2"
+						class="input mt-1.5"
 					/>
 				</label>
 				{#if headerDirty}
-					<button
-						onclick={saveHeader}
-						disabled={busy}
-						class="col-span-2 rounded-lg border p-2 disabled:opacity-50"
-					>
+					<button onclick={saveHeader} disabled={busy} class="btn btn-primary btn-sm col-span-2">
 						Guardar fecha y total
 					</button>
 				{/if}
 			</div>
 
-			<ul class="divide-y rounded-lg border">
+			<ul class="card divide-y divide-line">
 				{#each detail.items as item (item.id)}
 					<ItemRow receiptId={receipt.id} {item} onsaved={reload} />
 				{:else}
-					<li class="p-3 text-gray-500">Sin productos todavía</li>
+					<li class="p-6 text-center text-sm text-muted">Sin productos todavía</li>
 				{/each}
 			</ul>
 
 			{#if receipt.entryMode === 'manual'}
 				{#if adding}
-					<div class="space-y-2 rounded-lg border p-3">
-						<p class="text-sm font-medium">Agregar producto</p>
+					<div class="card space-y-3 p-4">
+						<p class="text-sm font-semibold">Agregar producto</p>
 						<ItemFields
 							bind:description={newDescription}
 							bind:quantity={newQuantity}
@@ -334,13 +322,13 @@
 						/>
 						<ProductPicker bind:value={newSel} />
 						<div class="flex gap-2">
-							<button onclick={() => (adding = false)} class="flex-1 rounded-lg border p-2">
+							<button onclick={() => (adding = false)} class="btn btn-outline btn-sm flex-1">
 								Cancelar
 							</button>
 							<button
 								onclick={addItem}
 								disabled={busy || !newSel || !newDescription.trim() || !newQuantity || !newPrice}
-								class="flex-1 rounded-lg bg-black p-2 text-white disabled:opacity-50"
+								class="btn btn-primary btn-sm flex-1"
 							>
 								Agregar
 							</button>
@@ -349,84 +337,84 @@
 				{:else}
 					<button
 						onclick={() => (adding = true)}
-						class="w-full rounded-lg border border-dashed p-3"
+						class="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-line py-3 text-sm font-medium text-muted transition-colors hover:border-ink hover:text-ink"
 					>
+						<Icon name="plus" class="size-4" />
 						Agregar producto
 					</button>
 				{/if}
 			{/if}
 
-			{#if error}<p class="text-red-600">{error}</p>{/if}
+			{#if error}<p class="alert alert-danger">{error}</p>{/if}
 
-			<button
-				disabled={!canConfirm || busy}
-				onclick={confirmReceipt}
-				class="w-full rounded-lg bg-black p-3 text-white disabled:opacity-50"
-			>
-				Confirmar factura
-			</button>
-			{#if !hasHeader}
-				<p class="text-center text-sm text-gray-500">Guarda la fecha y el total de la factura.</p>
-			{:else if !canConfirm && detail.items.length}
-				<p class="text-center text-sm text-gray-500">
-					Marca todos los productos y asígnales uno del catálogo o uno nuevo.
-				</p>
-			{/if}
+			<div class="space-y-2">
+				<button
+					disabled={!canConfirm || busy}
+					onclick={confirmReceipt}
+					class="btn btn-primary w-full py-3.5 text-base"
+				>
+					Confirmar factura
+				</button>
+				{#if !hasHeader}
+					<p class="text-center text-xs text-muted">Guarda la fecha y el total de la factura.</p>
+				{:else if !canConfirm && detail.items.length}
+					<p class="text-center text-xs text-muted">
+						Marca todos los productos y asígnales uno del catálogo o uno nuevo.
+					</p>
+				{/if}
+			</div>
 
 			<div class="flex gap-2">
 				<button
 					disabled={busy || loadingPhotos}
 					onclick={showPhotos}
-					class="flex-1 rounded-lg border p-3 disabled:opacity-50"
+					class="btn btn-outline flex-1"
 				>
+					<Icon name="image" class="size-4" />
 					{loadingPhotos ? 'Cargando…' : 'Ver fotos'}
 				</button>
-				<button
-					disabled={busy}
-					onclick={remove}
-					class="flex-1 rounded-lg border border-red-300 p-3 text-red-600 disabled:opacity-50"
-				>
-					Eliminar
-				</button>
+				<button disabled={busy} onclick={remove} class="btn btn-danger flex-1"> Eliminar </button>
 			</div>
 		{:else}
-			<ul class="divide-y rounded-lg border">
+			<div class="card p-4">
+				<p class="text-xs text-muted">Total</p>
+				<p class="mt-1 text-2xl font-semibold tabular-nums">{formatCOP(receipt.total)}</p>
+			</div>
+
+			<ul class="card divide-y divide-line">
 				{#each detail.items as item (item.id)}
-					<li class="flex items-baseline justify-between gap-2 p-3">
+					<li class="flex items-baseline justify-between gap-3 p-4">
 						<span class="min-w-0">
-							<span class="block">{item.rawDescription}</span>
-							<span class="text-sm text-gray-500">
+							<span class="block text-sm font-medium">{item.rawDescription}</span>
+							<span class="mt-0.5 block text-xs text-muted">
 								{item.quantity}
 								{item.unit} · {item.product?.name ?? item.newProduct?.name ?? ''}
 							</span>
 						</span>
-						<span class="shrink-0">{formatCOP(item.lineTotal)}</span>
+						<span class="shrink-0 text-sm font-semibold tabular-nums">
+							{formatCOP(item.lineTotal)}
+						</span>
 					</li>
 				{/each}
 			</ul>
 
-			{#if error}<p class="text-red-600">{error}</p>{/if}
+			{#if error}<p class="alert alert-danger">{error}</p>{/if}
 
 			<a
 				href={resolve('/facturas/[id]/comparacion', { id: receipt.id })}
-				class="block w-full rounded-lg bg-black p-3 text-center text-white"
+				class="btn btn-primary w-full py-3.5 text-base"
 			>
 				Ver comparación de precios
 			</a>
 
 			<div class="flex gap-2">
-				<button
-					disabled={busy}
-					onclick={reopen}
-					class="flex-1 rounded-lg border p-3 disabled:opacity-50"
-				>
-					Corregir
-				</button>
+				<button disabled={busy} onclick={reopen} class="btn btn-outline flex-1"> Corregir </button>
 				<button
 					disabled={busy || loadingPhotos}
 					onclick={showPhotos}
-					class="flex-1 rounded-lg border p-3 disabled:opacity-50"
+					class="btn btn-outline flex-1"
 				>
+					<Icon name="image" class="size-4" />
 					{loadingPhotos ? 'Cargando…' : 'Ver fotos'}
 				</button>
 			</div>
@@ -435,17 +423,18 @@
 {/if}
 
 {#if photos}
-	<div class="fixed inset-0 z-10 overflow-y-auto bg-black/85 p-4">
-		<div class="mx-auto max-w-md space-y-4">
-			<button onclick={() => (photos = null)} class="w-full rounded-lg bg-white p-3">
-				Cerrar
-			</button>
+	<div class="fixed inset-0 z-30 overflow-y-auto bg-black/90 p-4">
+		<button
+			onclick={() => (photos = null)}
+			aria-label="Cerrar"
+			class="fixed top-4 right-4 z-10 grid size-10 place-items-center rounded-full bg-white/10 text-white"
+		>
+			<Icon name="x" class="size-5" />
+		</button>
+		<div class="mx-auto max-w-md space-y-4 py-10">
 			{#each photos as photo (photo.id)}
-				<img src={photo.url} alt="Foto {photo.position} de la factura" class="w-full rounded-lg" />
+				<img src={photo.url} alt="Foto {photo.position} de la factura" class="w-full rounded-xl" />
 			{/each}
-			<button onclick={() => (photos = null)} class="w-full rounded-lg bg-white p-3">
-				Cerrar
-			</button>
 		</div>
 	</div>
 {/if}
