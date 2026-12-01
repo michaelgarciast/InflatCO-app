@@ -329,13 +329,28 @@ Web Service con runtime **Docker**: Render construye la última etapa del `Docke
 | Instancia | Free (se duerme tras ~15 min; el primer request puede tardar ~1 min) |
 | Health check | `/health` (el único endpoint sin `X-Proxy-Secret`) |
 | Auto-deploy | Pushes a `main` |
-| Variables | Las requeridas de la tabla de arriba; `PROXY_SECRET` propio de producción (`openssl rand -hex 32`). `PORT` la pone Render; `DATABASE_URL_UNPOOLED` y `NEON_*` no hacen falta |
+| Variables | Las requeridas de la tabla de arriba; `PROXY_SECRET` propio de producción (`openssl rand -hex 32`). `PORT` la pone Render; `DATABASE_URL_UNPOOLED` y `NEON_*` no hacen falta. `FRONTEND_URL` = URL del Worker (`https://inflatco-web.<subdominio>.workers.dev`): su default es `localhost` y el link de recuperación quedaría roto |
 
 - **Migraciones**: el *pre-deploy command* de Render solo existe en instancias pagas. En Free se aplican desde local con `./run.sh bun run db:migrate` (misma DB de Neon) **antes** de hacer push de una migración nueva.
 - Usuarios: `./run.sh bun run user:create <email>` desde local, contra la misma DB.
 - El `deps` del `Dockerfile` instala con `--ignore-scripts`: sin eso el `prepare` (`husky`, devDependency) falla con 127.
 - Probar la imagen antes de desplegar: `./build.sh` y `docker run --rm -p 10000:10000 -e PORT=10000 --env-file .env backend:latest`; `/health` → 200 y cualquier otra ruta → 401 sin `X-Proxy-Secret`.
 - `bun audit --prod` debe salir limpio antes de cada deploy.
+
+### Frontend (Cloudflare Workers)
+
+Worker `inflatco-web` (`frontend/app`) con Git integration (Workers Builds); es el único cliente de la API y le habla con `X-Proxy-Secret`.
+
+| Ajuste | Valor |
+|---|---|
+| Root directory | `frontend/app` |
+| Build command | `bun run build` (las dependencias las instala Workers Builds desde `bun.lock`) |
+| Deploy command | `npx wrangler deploy` (por defecto) |
+| Build watch paths | `frontend/app/*` |
+| Versiones | `packageManager: bun@1.4.4` en `package.json` y `.node-version` (24) |
+| Variables | `API_URL` va en `wrangler.jsonc` (`vars`); `PROXY_SECRET` (el mismo de Render) como secreto del Worker. El build no necesita ninguna |
+
+`frontend/build.sh` reproduce el build de Cloudflare en local (sin `.env`).
 
 ## Git y CI
 
