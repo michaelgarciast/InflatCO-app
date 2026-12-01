@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import Icon from '#lib/components/Icon.svelte';
 	import { api, ApiError } from '#lib/api.ts';
 	import { compressImages } from '#lib/compress.ts';
 	import PhotoPicker from '#lib/components/PhotoPicker.svelte';
@@ -46,37 +47,55 @@
 	}
 </script>
 
+<svelte:head>
+	<title>Nueva factura · InflatCO</title>
+</svelte:head>
+
 {#if sending}
 	<ReadingScreen />
 {:else}
-	<form onsubmit={submit} class="space-y-6">
-		<div>
-			<a href={resolve('/')} class="text-sm underline">← Volver</a>
-			<h1 class="text-2xl font-semibold">Nueva factura</h1>
-		</div>
+	<form onsubmit={submit} class="flex flex-1 flex-col gap-7">
+		<header class="flex items-center gap-3">
+			<a href={resolve('/')} class="btn btn-ghost btn-sm -ml-2 shrink-0" aria-label="Volver">
+				<Icon name="left" class="size-5" />
+			</a>
+			<h1 class="text-2xl font-semibold tracking-tight">Nueva factura</h1>
+		</header>
 
-		<section class="space-y-2">
-			<h2 class="font-medium">¿Dónde compraste?</h2>
+		<section class="space-y-3">
+			<h2 class="text-sm font-medium text-muted">¿Dónde compraste?</h2>
 			<StorePicker bind:value={store} />
 		</section>
 
-		<section class="space-y-2">
-			<h2 class="font-medium">Foto de la factura</h2>
+		<section class="space-y-3">
+			<h2 class="text-sm font-medium text-muted">Foto de la factura</h2>
 			<PhotoPicker bind:files />
 		</section>
 
-		{#if error}
-			<p class="text-red-600">{error}</p>
-			{#if duplicated}
-				<p>
-					<a href={resolve('/')} class="underline">Ver las facturas recientes</a>
-					— puede que ya se haya guardado.
+		<div class="mt-auto space-y-3 pt-2">
+			{#if error}
+				<div class="space-y-1">
+					<p class="alert alert-danger">{error}</p>
+					{#if duplicated}
+						<p class="text-sm text-muted">
+							<a href={resolve('/')} class="underline underline-offset-2 hover:text-ink">
+								Ver las facturas recientes
+							</a>
+							— puede que ya se haya guardado.
+						</p>
+					{/if}
+				</div>
+			{/if}
+
+			{#if !ready}
+				<p class="text-center text-xs text-muted">
+					Elige una tienda y toma la foto de la factura para continuar.
 				</p>
 			{/if}
-		{/if}
 
-		<button disabled={!ready} class="w-full rounded-lg bg-black p-3 text-white disabled:opacity-50">
-			Subir factura
-		</button>
+			<button disabled={!ready} class="btn btn-primary w-full py-3.5 text-base">
+				Subir factura
+			</button>
+		</div>
 	</form>
 {/if}
