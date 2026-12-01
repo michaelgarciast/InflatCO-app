@@ -329,7 +329,7 @@ Web Service con runtime **Docker**: Render construye la última etapa del `Docke
 | Instancia | Free (se duerme tras ~15 min; el primer request puede tardar ~1 min) |
 | Health check | `/health` (el único endpoint sin `X-Proxy-Secret`) |
 | Auto-deploy | Pushes a `main` |
-| Variables | Las requeridas de la tabla de arriba; `PROXY_SECRET` propio de producción (`openssl rand -hex 32`). `PORT` la pone Render; `DATABASE_URL_UNPOOLED` y `NEON_*` no hacen falta. `FRONTEND_URL` = URL del Worker (`https://inflatco-web.<subdominio>.workers.dev`): su default es `localhost` y el link de recuperación quedaría roto |
+| Variables | Las requeridas de la tabla de arriba; `PROXY_SECRET` propio de producción (`openssl rand -hex 32`). `PORT` la pone Render; `DATABASE_URL_UNPOOLED` y `NEON_*` no hacen falta. `FRONTEND_URL` = URL del Worker (`https://inflatco-app.<subdominio>.workers.dev`): su default es `localhost` y el link de recuperación quedaría roto |
 
 - **Migraciones**: el *pre-deploy command* de Render solo existe en instancias pagas. En Free se aplican desde local con `./run.sh bun run db:migrate` (misma DB de Neon) **antes** de hacer push de una migración nueva.
 - Usuarios: `./run.sh bun run user:create <email>` desde local, contra la misma DB.
@@ -339,7 +339,7 @@ Web Service con runtime **Docker**: Render construye la última etapa del `Docke
 
 ### Frontend (Cloudflare Workers)
 
-Worker `inflatco-web` (`frontend/app`) con Git integration (Workers Builds); es el único cliente de la API y le habla con `X-Proxy-Secret`.
+Worker `inflatco-app` (`frontend/app`) con Git integration (Workers Builds); es el único cliente de la API y le habla con `X-Proxy-Secret`.
 
 | Ajuste | Valor |
 |---|---|
