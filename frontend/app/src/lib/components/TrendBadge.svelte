@@ -19,18 +19,14 @@
 	};
 
 	const colors: Record<Trend, string> = {
-		subio: 'border-red-300 bg-red-50 text-red-700',
-		bajo: 'border-green-300 bg-green-50 text-green-700',
-		igual: 'border-gray-300 bg-gray-50 text-gray-600',
-		nuevo: 'border-blue-300 bg-blue-50 text-blue-700'
+		subio: 'bg-danger-soft text-danger',
+		bajo: 'bg-success-soft text-success',
+		igual: 'bg-elevated text-muted',
+		nuevo: 'bg-info-soft text-info'
 	};
 </script>
 
-<span
-	class="inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs font-medium {colors[
-		trend
-	]}"
->
+<span class="chip {colors[trend]}">
 	<span aria-hidden="true">{icons[trend]}</span>
 	{labels[trend]}
 	{#if changePct !== null}

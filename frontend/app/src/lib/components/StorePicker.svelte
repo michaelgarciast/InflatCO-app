@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import { api } from '#lib/api.ts';
 	import { storeTypeLabels } from '#lib/messages.ts';
 	import type { Store, StoreSelection, StoreType } from '#lib/types.ts';
@@ -64,12 +65,36 @@
 </script>
 
 {#if selected}
-	<div class="flex items-center justify-between rounded-lg border p-3">
-		<p>
-			{selected.name}
-			<span class="text-sm text-gray-500">· {storeTypeLabels[selected.type]}</span>
+	<div class="card flex items-center justify-between gap-3 p-4">
+		<p class="flex min-w-0 items-center gap-2 font-medium">
+			<Icon name="check" class="size-4 shrink-0 text-success" />
+			<span class="truncate">{selected.name}</span>
 		</p>
-		<button type="button" onclick={reset} class="text-sm underline">Cambiar</button>
+		<button type="button" onclick={reset} class="btn btn-ghost btn-sm shrink-0">Cambiar</button>
+	</div>
+{:else if creating}
+	<div class="card space-y-3 p-4">
+		<p class="text-sm text-muted">
+			Tienda nueva: <strong class="text-ink">{q.trim()}</strong>
+		</p>
+		<div class="grid grid-cols-3 gap-2">
+			{#each Object.keys(storeTypeLabels) as type (type)}
+				<button
+					type="button"
+					onclick={() => setType(type as StoreType)}
+					class="btn btn-sm {newType === type ? 'btn-primary' : 'btn-outline'}"
+				>
+					{storeTypeLabels[type as StoreType]}
+				</button>
+			{/each}
+		</div>
+		<button
+			type="button"
+			onclick={reset}
+			class="text-sm text-muted underline underline-offset-2 hover:text-ink"
+		>
+			Buscar otra tienda
+		</button>
 	</div>
 {:else}
 	<div class="space-y-2">
@@ -78,45 +103,31 @@
 			bind:value={q}
 			oninput={onInput}
 			placeholder="Buscar tienda…"
-			class="w-full rounded-lg border p-3"
+			class="input"
 		/>
 
-		{#if creating}
-			<p class="text-sm text-gray-600">Tienda nueva: <strong>{q.trim()}</strong></p>
-			<div class="grid grid-cols-3 gap-2">
-				{#each Object.keys(storeTypeLabels) as type (type)}
+		{#if results.length}
+			<div class="card divide-y divide-line overflow-hidden">
+				{#each results as store (store.id)}
 					<button
 						type="button"
-						onclick={() => setType(type as StoreType)}
-						class="rounded-lg border p-2 text-sm {newType === type
-							? 'border-black bg-black text-white'
-							: ''}"
+						onclick={() => pick(store)}
+						class="flex w-full items-center justify-between gap-2 px-4 py-3 text-left transition-colors hover:bg-elevated"
 					>
-						{storeTypeLabels[type as StoreType]}
+						<span class="min-w-0 truncate font-medium">{store.name}</span>
+						<span class="shrink-0 text-xs text-muted">{storeTypeLabels[store.type]}</span>
 					</button>
 				{/each}
 			</div>
-			<button type="button" onclick={reset} class="text-sm underline">Buscar otra</button>
-		{:else}
-			{#each results as store (store.id)}
-				<button
-					type="button"
-					onclick={() => pick(store)}
-					class="w-full rounded-lg border p-3 text-left"
-				>
-					{store.name}
-					<span class="text-sm text-gray-500">· {storeTypeLabels[store.type]}</span>
-				</button>
-			{/each}
-			{#if q.trim()}
-				<button
-					type="button"
-					onclick={create}
-					class="w-full rounded-lg border border-dashed p-3 text-left"
-				>
-					Tienda nueva: “{q.trim()}”
-				</button>
-			{/if}
+		{/if}
+		{#if q.trim()}
+			<button
+				type="button"
+				onclick={create}
+				class="w-full rounded-xl border-2 border-dashed border-line px-4 py-3 text-left text-sm font-medium text-muted transition-colors hover:border-ink hover:text-ink"
+			>
+				Tienda nueva: “{q.trim()}”
+			</button>
 		{/if}
 	</div>
 {/if}

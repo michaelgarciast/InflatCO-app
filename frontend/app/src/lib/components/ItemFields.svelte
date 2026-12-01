@@ -22,7 +22,8 @@
 	type="text"
 	bind:value={description}
 	placeholder="Descripción"
-	class="w-full rounded-lg border p-2"
+	aria-label="Descripción"
+	class="input"
 />
 <div class="grid grid-cols-2 gap-2">
 	<input
@@ -32,9 +33,10 @@
 		step="any"
 		inputmode="decimal"
 		placeholder="Cantidad"
-		class="w-full rounded-lg border p-2"
+		aria-label="Cantidad"
+		class="input"
 	/>
-	<select bind:value={unit} class="w-full rounded-lg border p-2">
+	<select bind:value={unit} aria-label="Unidad" class="input">
 		{#each units as u (u)}
 			<option value={u}>{u}</option>
 		{/each}
@@ -46,7 +48,8 @@
 		step="1"
 		inputmode="numeric"
 		placeholder="Precio unitario"
-		class="w-full rounded-lg border p-2"
+		aria-label="Precio unitario"
+		class="input"
 	/>
 	<input
 		type="number"
@@ -55,6 +58,7 @@
 		step="1"
 		inputmode="numeric"
 		placeholder="Descuento"
-		class="w-full rounded-lg border p-2"
+		aria-label="Descuento"
+		class="input"
 	/>
 </div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import { api } from '#lib/api.ts';
 	import {
 		baseUnits,
@@ -94,56 +95,70 @@
 </script>
 
 {#if selected}
-	<div class="flex items-center justify-between rounded-lg border p-3">
-		<p class="min-w-0">
-			{selected.name}
-			<span class="text-sm text-gray-500">· {selected.category}</span>
+	<div class="card flex items-center justify-between gap-3 p-4">
+		<p class="flex min-w-0 items-center gap-2 font-medium">
+			<Icon name="check" class="size-4 shrink-0 text-success" />
+			<span class="truncate">{selected.name}</span>
 		</p>
-		<button type="button" onclick={reset} class="shrink-0 text-sm underline">Cambiar</button>
+		<button type="button" onclick={reset} class="btn btn-ghost btn-sm shrink-0">Cambiar</button>
 	</div>
 {:else if creating}
-	<div class="space-y-2 rounded-lg border p-3">
+	<div class="card space-y-3 p-4">
 		<p class="text-sm font-medium">Producto nuevo</p>
-		<input
-			type="text"
-			bind:value={name}
-			oninput={syncNew}
-			placeholder="Nombre (ej. Leche entera)"
-			class="w-full rounded-lg border p-2"
-		/>
-		<input
-			type="text"
-			bind:value={category}
-			oninput={syncNew}
-			placeholder="Categoría (ej. Lácteos)"
-			class="w-full rounded-lg border p-2"
-		/>
-		<div class="flex items-center gap-2">
+		<label class="label">
+			Nombre
 			<input
-				type="number"
-				bind:value={baseSize}
+				type="text"
+				bind:value={name}
 				oninput={syncNew}
-				min="0.001"
-				step="any"
-				inputmode="decimal"
-				placeholder="Tamaño del empaque"
-				class="w-full rounded-lg border p-2"
+				placeholder="Ej. Leche entera"
+				class="input"
 			/>
-			<div class="flex shrink-0 gap-1">
+		</label>
+		<label class="label">
+			Categoría
+			<input
+				type="text"
+				bind:value={category}
+				oninput={syncNew}
+				placeholder="Ej. Lácteos"
+				class="input"
+			/>
+		</label>
+		<div class="flex items-end gap-2">
+			<label class="label mb-0 flex-1">
+				Tamaño del empaque
+				<input
+					type="number"
+					bind:value={baseSize}
+					oninput={syncNew}
+					min="0.001"
+					step="any"
+					inputmode="decimal"
+					placeholder="Ej. 900"
+					class="input"
+				/>
+			</label>
+			<div class="flex shrink-0 gap-1 pb-0.5">
 				{#each baseUnits as unit (unit)}
 					<button
 						type="button"
 						onclick={() => setUnit(unit)}
-						class="rounded-lg border px-3 py-2 text-sm {baseUnit === unit
-							? 'border-black bg-black text-white'
-							: ''}"
+						aria-pressed={baseUnit === unit}
+						class="btn btn-sm px-3 {baseUnit === unit ? 'btn-primary' : 'btn-outline'}"
 					>
 						{unit}
 					</button>
 				{/each}
 			</div>
 		</div>
-		<button type="button" onclick={reset} class="text-sm underline">Buscar en el catálogo</button>
+		<button
+			type="button"
+			onclick={reset}
+			class="text-sm text-muted underline underline-offset-2 hover:text-ink"
+		>
+			Buscar en el catálogo
+		</button>
 	</div>
 {:else}
 	<div class="space-y-2">
@@ -152,23 +167,27 @@
 			bind:value={q}
 			oninput={onInput}
 			placeholder="Buscar producto…"
-			class="w-full rounded-lg border p-2"
+			class="input"
 		/>
-		{#each results as product (product.id)}
-			<button
-				type="button"
-				onclick={() => pick(product)}
-				class="w-full rounded-lg border p-2 text-left"
-			>
-				{product.name}
-				<span class="text-sm text-gray-500">· {product.category}</span>
-			</button>
-		{/each}
+		{#if results.length}
+			<div class="card divide-y divide-line overflow-hidden">
+				{#each results as product (product.id)}
+					<button
+						type="button"
+						onclick={() => pick(product)}
+						class="flex w-full items-center justify-between gap-2 px-4 py-3 text-left transition-colors hover:bg-elevated"
+					>
+						<span class="min-w-0 truncate font-medium">{product.name}</span>
+						<span class="shrink-0 text-xs text-muted">{product.category}</span>
+					</button>
+				{/each}
+			</div>
+		{/if}
 		{#if q.trim()}
 			<button
 				type="button"
 				onclick={create}
-				class="w-full rounded-lg border border-dashed p-2 text-left"
+				class="w-full rounded-xl border-2 border-dashed border-line px-4 py-3 text-left text-sm font-medium text-muted transition-colors hover:border-ink hover:text-ink"
 			>
 				Producto nuevo: “{q.trim()}”
 			</button>
@@ -177,7 +196,7 @@
 			<button
 				type="button"
 				onclick={useSuggested}
-				class="w-full rounded-lg border border-dashed p-2 text-left"
+				class="w-full rounded-xl border-2 border-dashed border-line px-4 py-3 text-left text-sm font-medium text-muted transition-colors hover:border-ink hover:text-ink"
 			>
 				Usar sugerencia: {suggested.name} ({suggested.category}, {suggested.baseSize}{suggested.baseUnit})
 			</button>
