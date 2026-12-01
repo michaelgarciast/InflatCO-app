@@ -18,11 +18,7 @@ export default defineConfig({
 				directives: {
 					'default-src': ['self'],
 					'img-src': ['self', 'blob:', 'data:', 'https://*.storage.c-8.us-east-2.aws.neon.tech'],
-					'style-src': [
-						'self',
-						'unsafe-hashes',
-						'sha256-S8qMpvofolR8Mpjy4kQvEm7m1q8clzU4dfDH0AmvZjo='
-					],
+					'style-src': ['self'],
 					'connect-src': ['self'],
 					'frame-ancestors': ['none'],
 					'base-uri': ['self'],
