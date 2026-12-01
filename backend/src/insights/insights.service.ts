@@ -8,6 +8,7 @@ import {
   and,
   asc,
   count,
+  countDistinct,
   desc,
   eq,
   gte,
@@ -23,7 +24,11 @@ import { escapeLike } from '../common/sql.js';
 import { products, receiptItems, receipts, stores } from '../db/schema.js';
 import type { Db } from '../db/types.js';
 import { productColumns } from '../products/products.service.js';
-import type { InsightsFilters, SpendingQuery } from './insights.schemas.js';
+import type {
+  CheapestQuery,
+  InsightsFilters,
+  SpendingQuery,
+} from './insights.schemas.js';
 import { priceChange } from './price-change.js';
 
 const storeColumns = { id: stores.id, name: stores.name, type: stores.type };
@@ -159,8 +164,29 @@ export class InsightsService {
     return { product, data };
   }
 
-  async cheapest(userId: string, f: InsightsFilters) {
-    const p = this.purchases(userId, filters(f));
+  async cheapest(userId: string, { page, limit, ...f }: CheapestQuery) {
+    // Primero los productos de la página (por nombre) y el total; después solo sus precios.
+    const matching = this.purchases(userId, filters(f));
+    const [pageRows, [{ total }]] = await Promise.all([
+      this.db
+        .select({ id: products.id })
+        .from(matching)
+        .innerJoin(products, eq(products.id, matching.productId))
+        .groupBy(products.id)
+        .orderBy(asc(products.name), asc(products.id))
+        .limit(limit)
+        .offset((page - 1) * limit),
+      this.db
+        .select({ total: countDistinct(matching.productId) })
+        .from(matching),
+    ]);
+    const ids = pageRows.map((row) => row.id);
+    if (!ids.length) return { data: [], page, limit, total };
+
+    const p = this.purchases(
+      userId,
+      and(filters(f), inArray(products.id, ids)),
+    );
     const latestPerStore = await this.db
       .selectDistinctOn([p.productId, p.storeId], {
         unitPriceBase: p.unitPriceBase,
@@ -181,7 +207,9 @@ export class InsightsService {
       ]);
     }
 
-    return [...byProduct.values()]
+    // Mismo orden que la página (el de Postgres, no localeCompare).
+    const data = ids
+      .map((id) => byProduct.get(id)!)
       .map((rows) => {
         const prices = rows
           .map(({ store, unitPriceBase, purchasedAt }) => ({
@@ -199,8 +227,8 @@ export class InsightsService {
               prices.findIndex((p) => p.store.type === price.store.type) === i,
           ),
         };
-      })
-      .sort((a, b) => a.product.name.localeCompare(b.product.name, 'es'));
+      });
+    return { data, page, limit, total };
   }
 
   async spending(userId: string, { groupBy, category, ...f }: SpendingQuery) {

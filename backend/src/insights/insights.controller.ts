@@ -7,6 +7,7 @@ import {
   cheapestQuerySchema,
   priceHistoryQuerySchema,
   spendingQuerySchema,
+  type CheapestQuery,
   type InsightsFilters,
   type SpendingQuery,
 } from './insights.schemas.js';
@@ -37,7 +38,7 @@ export class InsightsController {
   @Get('insights/cheapest')
   cheapest(
     @CurrentUser() user: User,
-    @Query({ schema: cheapestQuerySchema }) query: InsightsFilters,
+    @Query({ schema: cheapestQuerySchema }) query: CheapestQuery,
   ) {
     return this.insightsService.cheapest(user.id, query);
   }
