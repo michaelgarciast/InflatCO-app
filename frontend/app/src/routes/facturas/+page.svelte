@@ -12,11 +12,14 @@
 	const list = $derived(data.list);
 	const pages = $derived(Math.max(1, Math.ceil(list.total / list.limit)));
 
-	let q = $state(page.url.searchParams.get('q') ?? '');
-	let storeType = $state(page.url.searchParams.get('storeType') ?? '');
-	let from = $state(page.url.searchParams.get('from') ?? '');
-	let to = $state(page.url.searchParams.get('to') ?? '');
-	let category = $state(page.url.searchParams.get('category') ?? '');
+	// $derived editable: se puede escribir en el campo y vuelve al valor de la URL al
+	// navegar ("Quitar filtros", atrás del navegador), aunque el componente no se remonte.
+	const param = (key: string) => page.url.searchParams.get(key) ?? '';
+	let q = $derived(param('q'));
+	let storeType = $derived(param('storeType'));
+	let from = $derived(param('from'));
+	let to = $derived(param('to'));
+	let category = $derived(param('category'));
 
 	function params(p: number) {
 		const params = new SvelteURLSearchParams();
