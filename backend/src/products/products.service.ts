@@ -5,9 +5,15 @@ import {
 } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, eq, ilike, inArray, ne, sql } from 'drizzle-orm';
-import { products, type NewProduct } from '../db/schema.js';
+import {
+  products,
+  receiptItems,
+  receipts,
+  type NewProduct,
+} from '../db/schema.js';
 import type { Db, Tx } from '../db/types.js';
 import { escapeLike } from '../common/sql.js';
+import { unitPriceBase } from '../receipts/unit-price.js';
 import type { PatchProductDto } from './products.schemas.js';
 
 export const productColumns = {
@@ -67,16 +73,60 @@ export class ProductsService {
     }
 
     const { baseSize, ...fields } = dto;
-    const [updated] = await this.db
-      .update(products)
-      .set({
-        ...fields,
-        ...(baseSize !== undefined && { baseSize: String(baseSize) }),
+    return this.db.transaction(async (tx) => {
+      const [updated] = await tx
+        .update(products)
+        .set({
+          ...fields,
+          ...(baseSize !== undefined && { baseSize: String(baseSize) }),
+        })
+        .where(and(eq(products.id, id), eq(products.userId, userId)))
+        .returning(productColumns);
+      if (!updated) throw new NotFoundException('Producto no encontrado');
+      if (dto.baseUnit !== undefined || baseSize !== undefined) {
+        await this.repriceConfirmed(tx, userId, updated);
+      }
+      return updated;
+    });
+  }
+
+  // unit_price_base se guarda al confirmar con la unidad y el tamaño del producto: si cambian,
+  // se recalcula el historial para no mezclar precios por g con precios por und. Una línea
+  // que no se pueda convertir (comprada en kg y el producto pasa a und) aborta el cambio.
+  private async repriceConfirmed(
+    tx: Tx,
+    userId: string,
+    product: Pick<NewProduct, 'baseUnit'> & { id: string; baseSize: string },
+  ) {
+    const items = await tx
+      .select({
+        id: receiptItems.id,
+        rawDescription: receiptItems.rawDescription,
+        quantity: receiptItems.quantity,
+        unit: receiptItems.unit,
+        lineTotal: receiptItems.lineTotal,
       })
-      .where(and(eq(products.id, id), eq(products.userId, userId)))
-      .returning(productColumns);
-    if (!updated) throw new NotFoundException('Producto no encontrado');
-    return updated;
+      .from(receiptItems)
+      .innerJoin(receipts, eq(receipts.id, receiptItems.receiptId))
+      .where(
+        and(
+          eq(receiptItems.productId, product.id),
+          eq(receipts.userId, userId),
+          eq(receipts.status, 'confirmed'),
+        ),
+      );
+    for (const item of items) {
+      const base = unitPriceBase(item, product);
+      if (!base) {
+        throw new ConflictException(
+          `No se puede cambiar la unidad: "${item.rawDescription}" se compró en ${item.unit} y no se puede convertir a ${product.baseUnit}`,
+        );
+      }
+      await tx
+        .update(receiptItems)
+        .set({ unitPriceBase: base })
+        .where(eq(receiptItems.id, item.id));
+    }
   }
 
   findByIds(tx: Tx, userId: string, ids: string[]) {
