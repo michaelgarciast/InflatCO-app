@@ -14,10 +14,11 @@ export default defineConfig({
 			},
 			adapter: adapter(),
 			csp: {
-				mode: 'hash',
+				mode: 'auto',
 				directives: {
 					'default-src': ['self'],
 					'img-src': ['self', 'blob:', 'data:', 'https://*.storage.c-8.us-east-2.aws.neon.tech'],
+					'script-src': ['self'],
 					'style-src': ['self'],
 					'connect-src': ['self'],
 					'frame-ancestors': ['none'],
