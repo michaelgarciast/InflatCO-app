@@ -214,7 +214,7 @@ Todas las rutas requieren `X-Proxy-Secret` y, salvo las marcadas, la cookie de s
 | `GET /stores?q=` | Tiendas del usuario, filtro por nombre |
 | `PATCH /stores/:id` | `{ name?, type?, nit? }` (`nit` vacío → `null`) |
 | `GET /products?q=` | Catálogo del usuario, filtro por nombre |
-| `PATCH /products/:id` | `{ name?, category?, baseUnit?, baseSize? }`; nombre repetido (sin importar mayúsculas) → 409 |
+| `PATCH /products/:id` | `{ name?, category?, baseUnit?, baseSize? }`; nombre repetido (sin importar mayúsculas) → 409. Si cambian `baseUnit` o `baseSize`, recalcula `unit_price_base` de sus compras confirmadas en la misma transacción; si alguna línea no se puede convertir (comprada en `kg` y el producto pasa a `und`) → 409 y no cambia nada |
 | `GET /products/:id/price-history` | Ver [Reportes](#reportes) |
 
 ### Facturas
@@ -243,7 +243,7 @@ Todas las rutas requieren `X-Proxy-Secret` y, salvo las marcadas, la cookie de s
 |---|---|
 | `GET /receipts/:id/comparison` | Precio de cada producto vs su compra anterior. 409 si la factura no está confirmada |
 | `GET /products/:id/price-history` | Historial del producto. Filtros: `storeType`, `storeId`, `from`, `to` |
-| `GET /insights/cheapest` | Dónde está más barato cada producto. Filtros: `storeType`, `storeId`, `from`, `to`, `q`, `category` |
+| `GET /insights/cheapest` | Dónde está más barato cada producto, paginado por producto `{ data, page, limit, total }`. Filtros: `storeType`, `storeId`, `from`, `to`, `q`, `category`, `page`, `limit` (20 por defecto, ≤ 100) |
 | `GET /insights/spending` | Gasto agrupado. `groupBy=month` (por defecto) o `storeType`; filtros `storeType`, `storeId`, `from`, `to`, `category` |
 
 ### Códigos de error
@@ -296,7 +296,7 @@ Módulo `src/insights/`, solo lectura, sobre facturas **confirmadas** (los borra
   }
   ```
 - **Historial** (`GET /products/:id/price-history`): `{ product, data: [{ receiptId, purchasedAt, store, unitPriceBase, trend, changePct }] }` en orden de compra; la tendencia es contra la entrada anterior.
-- **Más barato** (`GET /insights/cheapest`): se toma el **último precio en cada tienda** (no el promedio ni el mínimo histórico, para no premiar precios viejos) y gana el más bajo. `[{ product, cheapest: { store, unitPriceBase, purchasedAt }, byStoreType: [...] }]`, donde `byStoreType` trae la tienda más barata de cada tipo, ordenadas por precio. `q` busca en producto o tienda.
+- **Más barato** (`GET /insights/cheapest`): se toma el **último precio en cada tienda** (no el promedio ni el mínimo histórico, para no premiar precios viejos) y gana el más bajo. `{ data: [{ product, cheapest: { store, unitPriceBase, purchasedAt }, byStoreType: [...] }], page, limit, total }`, donde `byStoreType` trae la tienda más barata de cada tipo, ordenadas por precio, y `total` es el número de productos. Se pagina por producto en orden de nombre: primero se buscan los productos de la página y luego solo sus precios. `q` busca en producto o tienda.
 - **Gasto** (`GET /insights/spending`): `{ groupBy, total, data: [{ key, total, receipts }] }`. Suma el `total` de las facturas por mes (`YYYY-MM`) o tipo de tienda. Con `category` suma solo las líneas de esa categoría. No acepta `q`: no queda claro si un texto que coincide con la tienda debe sumar la factura entera o solo una línea.
 
 Los precios de los reportes se devuelven como número (4 decimales). El frontend los escala para mostrarlos (por ejemplo $/kg = $/g × 1000, o precio por empaque = `unitPriceBase × baseSize`).

@@ -49,6 +49,8 @@ const line = (
   suggestedProduct: products[product],
 });
 
+const productName = (p: { product: { name: string } }) => p.product.name;
+
 const extraction = (purchasedAt: string, items: ReturnType<typeof line>[]) => ({
   object: {
     readable: true,
@@ -295,7 +297,8 @@ describe('Comparación y reportes (e2e)', () => {
   describe('GET /insights/cheapest', () => {
     it('gana el último precio más bajo de cada tienda, también por tipo', async () => {
       const res = await api('a').get('/insights/cheapest').expect(200);
-      expect(res.body).toMatchObject([
+      expect(res.body).toMatchObject({ page: 1, limit: 20, total: 3 });
+      expect(res.body.data).toMatchObject([
         {
           product: { name: 'Arroz' },
           cheapest: { store: { id: plaza }, unitPriceBase: 5 },
@@ -335,9 +338,35 @@ describe('Comparación y reportes (e2e)', () => {
       const res = await api('a')
         .get(`/insights/cheapest?${filter}`)
         .expect(200);
-      expect(
-        res.body.map((p: { product: { name: string } }) => p.product.name),
-      ).toEqual(names);
+      expect(res.body.data.map(productName)).toEqual(names);
+      expect(res.body.total).toBe(names.length);
+    });
+
+    it('pagina por producto, en orden de nombre, con los filtros', async () => {
+      const first = await api('a')
+        .get('/insights/cheapest?limit=2')
+        .expect(200);
+      expect(first.body).toMatchObject({ page: 1, limit: 2, total: 3 });
+      expect(first.body.data.map(productName)).toEqual(['Arroz', 'Huevos']);
+
+      const second = await api('a')
+        .get('/insights/cheapest?limit=2&page=2')
+        .expect(200);
+      expect(second.body.data.map(productName)).toEqual(['Leche entera']);
+      // byStoreType sigue completo aunque la página corte la lista de productos.
+      expect(second.body.data[0].byStoreType).toHaveLength(2);
+
+      const filtered = await api('a')
+        .get('/insights/cheapest?storeType=cadena&limit=1&page=2')
+        .expect(200);
+      expect(filtered.body).toMatchObject({ total: 2 });
+      expect(filtered.body.data.map(productName)).toEqual(['Leche entera']);
+
+      await api('a')
+        .get('/insights/cheapest?page=9')
+        .expect(200)
+        .expect((r) => expect(r.body).toMatchObject({ data: [], total: 3 }));
+      await api('a').get('/insights/cheapest?limit=101').expect(400);
     });
   });
 
@@ -393,13 +422,70 @@ describe('Comparación y reportes (e2e)', () => {
       await api('b')
         .get('/insights/cheapest')
         .expect(200)
-        .expect((r) => expect(r.body).toEqual([]));
+        .expect((r) =>
+          expect(r.body).toEqual({ data: [], page: 1, limit: 20, total: 0 }),
+        );
       await api('b')
         .get('/insights/spending')
         .expect(200)
         .expect((r) =>
           expect(r.body).toEqual({ groupBy: 'month', total: 0, data: [] }),
         );
+    });
+
+    it('B no puede editar un producto de A', async () => {
+      await api('b')
+        .patch(`/products/${lecheId}`)
+        .send({ baseSize: 1 })
+        .expect(404);
+    });
+  });
+
+  // Al final: cambia precios guardados y agrega una factura, lo que movería los
+  // resultados de los bloques de arriba.
+  describe('PATCH /products/:id recalcula el historial', () => {
+    const history = async (productId: string) =>
+      (await api('a').get(`/products/${productId}/price-history`).expect(200))
+        .body.data as { unitPriceBase: number }[];
+
+    it('cambiar baseSize recalcula unit_price_base de las compras confirmadas', async () => {
+      // Leche en "und": 10000 / (2 × 1100) → con 1000 ml queda 10000 / (2 × 1000).
+      await api('a')
+        .patch(`/products/${lecheId}`)
+        .send({ baseSize: 1000 })
+        .expect(200);
+      expect((await history(lecheId)).map((r) => r.unitPriceBase)).toEqual([
+        5, 5.05, 5.5,
+      ]);
+      const comparison = await api('a')
+        .get(`/receipts/${marzo}/comparison`)
+        .expect(200);
+      expect(comparison.body.items[0]).toMatchObject({
+        unitPriceBase: 5.5,
+        previous: { unitPriceBase: 5.05 },
+      });
+    });
+
+    it('una línea que no se puede convertir -> 409 y no cambia nada', async () => {
+      // Arroz comprado en kg: no se puede pasar a und.
+      const kilo = await confirmed(
+        extraction('2026-03-20', [{ ...line('arroz', 1, 5000), unit: 'kg' }]),
+        { storeId: plaza },
+      );
+      const arrozId = kilo.products[0].productId;
+      const before = await history(arrozId);
+
+      const res = await api('a')
+        .patch(`/products/${arrozId}`)
+        .send({ baseUnit: 'und', category: 'Otra' })
+        .expect(409);
+      expect(res.body.message).toMatch(/kg/);
+      expect(await history(arrozId)).toEqual(before);
+      const products = await api('a').get('/products?q=arroz').expect(200);
+      expect(products.body[0]).toMatchObject({
+        baseUnit: 'g',
+        category: 'Granos',
+      });
     });
   });
 });

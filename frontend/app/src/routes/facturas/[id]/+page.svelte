@@ -407,6 +407,13 @@
 
 			{#if error}<p class="text-red-600">{error}</p>{/if}
 
+			<a
+				href={resolve('/facturas/[id]/comparacion', { id: receipt.id })}
+				class="block w-full rounded-lg bg-black p-3 text-center text-white"
+			>
+				Ver comparación de precios
+			</a>
+
 			<div class="flex gap-2">
 				<button
 					disabled={busy}

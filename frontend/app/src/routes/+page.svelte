@@ -28,6 +28,11 @@
 		Subir factura
 	</a>
 
+	<div class="grid grid-cols-2 gap-2">
+		<a href={resolve('/productos')} class="rounded-lg border p-3 text-center"> Productos </a>
+		<a href={resolve('/reportes')} class="rounded-lg border p-3 text-center"> Reportes </a>
+	</div>
+
 	<div class="flex items-center justify-between">
 		<h2 class="font-medium">Últimas facturas</h2>
 		<a href={resolve('/facturas')} class="text-sm underline">Ver todas</a>

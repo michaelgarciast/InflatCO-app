@@ -5,7 +5,12 @@ const filtersSchema = listReceiptsQuerySchema.omit({ page: true, limit: true });
 
 export type InsightsFilters = z.infer<typeof filtersSchema>;
 
-export const cheapestQuerySchema = filtersSchema;
+// Pagina por producto: el reporte crece con el catálogo.
+export const cheapestQuerySchema = filtersSchema.extend(
+  listReceiptsQuerySchema.pick({ page: true, limit: true }).shape,
+);
+
+export type CheapestQuery = z.infer<typeof cheapestQuerySchema>;
 
 export const priceHistoryQuerySchema = filtersSchema.pick({
   storeType: true,

@@ -1,8 +1,12 @@
 <script lang="ts">
 	import { api } from '#lib/api.ts';
-	import type { BaseUnit, NewProduct, Product, ProductSelection } from '#lib/types.ts';
-
-	const baseUnits: BaseUnit[] = ['g', 'ml', 'und'];
+	import {
+		baseUnits,
+		type BaseUnit,
+		type NewProduct,
+		type Product,
+		type ProductSelection
+	} from '#lib/types.ts';
 
 	let {
 		value = $bindable(null),
