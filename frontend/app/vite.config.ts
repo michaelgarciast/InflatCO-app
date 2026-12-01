@@ -17,7 +17,7 @@ export default defineConfig({
 				mode: 'hash',
 				directives: {
 					'default-src': ['self'],
-					'img-src': ['self', 'blob:', 'data:'],
+					'img-src': ['self', 'blob:', 'data:', 'https://*.storage.c-8.us-east-2.aws.neon.tech'],
 					'connect-src': ['self'],
 					'frame-ancestors': ['none'],
 					'base-uri': ['self'],

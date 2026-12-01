@@ -28,6 +28,11 @@
 		Subir factura
 	</a>
 
+	<div class="flex items-center justify-between">
+		<h2 class="font-medium">Últimas facturas</h2>
+		<a href={resolve('/facturas')} class="text-sm underline">Ver todas</a>
+	</div>
+
 	<ul class="divide-y rounded-lg border">
 		{#each data.list.data as receipt (receipt.id)}
 			<li>
