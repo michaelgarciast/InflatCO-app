@@ -1,6 +1,161 @@
 @import 'tailwindcss';
 @plugin '@tailwindcss/typography';
 
+/*
+ * Sistema de diseño minimalista (blanco y negro), sin gradients.
+ * Los tokens cambian solos según prefers-color-scheme y las utilidades
+ * de Tailwind (bg-card, text-ink, …) los usan vía @theme inline.
+ */
+:root {
+	color-scheme: light;
+
+	--bg: #f6f6f7;
+	--card: #ffffff;
+	--elevated: #f0f0f2;
+	--line: #e4e4e7;
+	--ink: #18181b;
+	--muted: #71717a;
+
+	--brand: #18181b;
+	--brand-ink: #fafafa;
+	--brand-hover: #3f3f46;
+
+	--success: #15803d;
+	--success-soft: #ecfdf3;
+	--danger: #dc2626;
+	--danger-soft: #fef2f2;
+	--warning: #b45309;
+	--warning-soft: #fffbeb;
+	--info: #1d4ed8;
+	--info-soft: #eff6ff;
+
+	--ring: #a1a1aa;
+	--shadow-card: 0 1px 2px rgb(0 0 0 / 0.05);
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		color-scheme: dark;
+
+		--bg: #0a0a0b;
+		--card: #161618;
+		--elevated: #222226;
+		--line: #2a2a2e;
+		--ink: #f4f4f5;
+		--muted: #9d9da7;
+
+		--brand: #fafafa;
+		--brand-ink: #18181b;
+		--brand-hover: #d4d4d8;
+
+		--success: #4ade80;
+		--success-soft: #0d2417;
+		--danger: #f87171;
+		--danger-soft: #2b1416;
+		--warning: #fbbf24;
+		--warning-soft: #291d08;
+		--info: #93b4f8;
+		--info-soft: #101c33;
+
+		--ring: #52525b;
+		--shadow-card: none;
+	}
+}
+
+@theme inline {
+	--color-bg: var(--bg);
+	--color-card: var(--card);
+	--color-elevated: var(--elevated);
+	--color-line: var(--line);
+	--color-ink: var(--ink);
+	--color-muted: var(--muted);
+	--color-brand: var(--brand);
+	--color-brand-ink: var(--brand-ink);
+	--color-brand-hover: var(--brand-hover);
+	--color-success: var(--success);
+	--color-success-soft: var(--success-soft);
+	--color-danger: var(--danger);
+	--color-danger-soft: var(--danger-soft);
+	--color-warning: var(--warning);
+	--color-warning-soft: var(--warning-soft);
+	--color-info: var(--info);
+	--color-info-soft: var(--info-soft);
+	--color-ring: var(--ring);
+}
+
+@layer base {
+	html {
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	body {
+		@apply bg-bg text-ink antialiased;
+	}
+
+	summary {
+		list-style: none;
+	}
+
+	summary::-webkit-details-marker {
+		display: none;
+	}
+}
+
+@layer components {
+	.card {
+		@apply rounded-2xl border border-line bg-card;
+		box-shadow: var(--shadow-card);
+	}
+
+	.label {
+		@apply mb-1.5 block text-sm font-medium;
+	}
+
+	.input {
+		@apply w-full rounded-xl border border-line bg-card px-3.5 py-2.5 text-base text-ink transition-colors placeholder:text-muted focus:border-ink focus:ring-2 focus:ring-ring/50 focus:outline-none;
+	}
+
+	.btn {
+		@apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2 text-center text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:pointer-events-none disabled:opacity-50;
+	}
+
+	.btn-sm {
+		@apply min-h-9 px-3 py-1.5;
+	}
+
+	.btn-primary {
+		@apply bg-brand text-brand-ink hover:bg-brand-hover;
+	}
+
+	.btn-outline {
+		@apply border border-line bg-card text-ink hover:bg-elevated;
+	}
+
+	.btn-ghost {
+		@apply text-muted hover:bg-elevated hover:text-ink;
+	}
+
+	.btn-danger {
+		@apply border border-danger/40 text-danger hover:bg-danger-soft;
+	}
+
+	.chip {
+		@apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium;
+	}
+
+	.alert {
+		@apply rounded-xl px-3.5 py-2.5 text-sm;
+	}
+
+	.alert-danger {
+		@apply bg-danger-soft text-danger;
+	}
+
+	.alert-warning {
+		@apply bg-warning-soft text-warning;
+	}
+}
+
 .app-shell {
 	display: contents;
 }
