@@ -22,3 +22,61 @@ export function formatDate(date: string | null): string {
 	if (!y || !m || !d) return date;
 	return fecha.format(new Date(y, m - 1, d));
 }
+
+const mes = new Intl.DateTimeFormat('es-CO', { month: 'long', year: 'numeric' });
+
+// month es 'YYYY-MM'; igual que las fechas, se parte para no correr el mes por la zona horaria.
+export function formatMonth(month: string): string {
+	const [y, m] = month.split('-').map(Number);
+	if (!y || !m) return month;
+	return mes.format(new Date(y, m - 1, 1));
+}
+
+const pct = new Intl.NumberFormat('es-CO', {
+	style: 'percent',
+	maximumFractionDigits: 1,
+	signDisplay: 'exceptZero'
+});
+
+// changePct llega en puntos porcentuales (12.5 = 12,5 %)
+export function formatPct(changePct: number): string {
+	return pct.format(changePct / 100);
+}
+
+export function formatSize(product: { baseSize: number | string; baseUnit: string }): string {
+	return `${Number(product.baseSize)} ${product.baseUnit}`;
+}
+
+const toNumber = (value: number | string) => (typeof value === 'string' ? Number(value) : value);
+
+// unitPriceBase es el precio por g/ml/und. Para sólidos y líquidos se muestra por kg/l.
+export function baseUnitPrice(
+	unitPriceBase: number | string,
+	baseUnit: 'g' | 'ml' | 'und'
+): number {
+	return toNumber(unitPriceBase) * (baseUnit === 'und' ? 1 : 1000);
+}
+
+export function formatBaseUnitPrice(
+	unitPriceBase: number | string,
+	baseUnit: 'g' | 'ml' | 'und'
+): string {
+	const unit = baseUnit === 'g' ? 'kg' : baseUnit === 'ml' ? 'l' : 'und';
+	return `${formatCOP(baseUnitPrice(unitPriceBase, baseUnit))}/${unit}`;
+}
+
+export function packagePrice(
+	unitPriceBase: number | string,
+	baseSize: number | string
+): number | null {
+	const size = toNumber(baseSize);
+	return Number.isFinite(size) && size > 0 ? toNumber(unitPriceBase) * size : null;
+}
+
+export function formatPackagePrice(
+	unitPriceBase: number | string,
+	baseSize: number | string
+): string {
+	const price = packagePrice(unitPriceBase, baseSize);
+	return price === null ? '—' : formatCOP(price);
+}

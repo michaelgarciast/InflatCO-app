@@ -13,6 +13,7 @@ export type Store = {
 };
 
 export type BaseUnit = 'g' | 'ml' | 'und';
+export const baseUnits: BaseUnit[] = ['g', 'ml', 'und'];
 export type Unit = 'kg' | 'g' | 'l' | 'ml' | 'und';
 
 export type NewProduct = {
@@ -92,4 +93,62 @@ export type ReceiptList = {
 	page: number;
 	limit: number;
 	total: number;
+};
+
+export type Trend = 'subio' | 'bajo' | 'igual' | 'nuevo';
+
+export type PriceChange = {
+	trend: Trend;
+	changePct: number | null;
+};
+
+// Los reportes convierten unitPriceBase a número (lo calcula la API con 4 decimales)
+export type StorePrice = {
+	receiptId: string;
+	purchasedAt: string;
+	store: StoreSummary;
+	unitPriceBase: number;
+};
+
+export type ComparisonItem = PriceChange & {
+	product: Product;
+	unitPriceBase: number;
+	previous: StorePrice | null;
+};
+
+// Respuesta de GET /receipts/:id/comparison
+export type ReceiptComparison = {
+	receiptId: string;
+	purchasedAt: string;
+	summary: Record<Trend, number>;
+	items: ComparisonItem[];
+};
+
+export type PriceHistoryEntry = StorePrice & PriceChange;
+
+// Respuesta de GET /products/:id/price-history
+export type PriceHistory = {
+	product: Product;
+	data: PriceHistoryEntry[];
+};
+
+export type ProductPrices = {
+	product: Product;
+	cheapest: Omit<StorePrice, 'receiptId'>;
+	byStoreType: Omit<StorePrice, 'receiptId'>[];
+};
+
+// Respuesta de GET /insights/cheapest (paginada por producto)
+export type CheapestReport = {
+	data: ProductPrices[];
+	page: number;
+	limit: number;
+	total: number;
+};
+
+// Respuesta de GET /insights/spending
+export type SpendingReport = {
+	groupBy: 'month' | 'storeType';
+	total: number;
+	data: { key: string; total: number; receipts: number }[];
 };
