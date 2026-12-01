@@ -49,6 +49,12 @@ export function formatSize(product: { baseSize: number | string; baseUnit: strin
 
 const toNumber = (value: number | string) => (typeof value === 'string' ? Number(value) : value);
 
+const baseUnitLabel = (baseUnit: 'g' | 'ml' | 'und'): string => {
+	if (baseUnit === 'g') return 'kg';
+	if (baseUnit === 'ml') return 'l';
+	return 'und';
+};
+
 // unitPriceBase es el precio por g/ml/und. Para sólidos y líquidos se muestra por kg/l.
 export function baseUnitPrice(
 	unitPriceBase: number | string,
@@ -61,7 +67,7 @@ export function formatBaseUnitPrice(
 	unitPriceBase: number | string,
 	baseUnit: 'g' | 'ml' | 'und'
 ): string {
-	const unit = baseUnit === 'g' ? 'kg' : baseUnit === 'ml' ? 'l' : 'und';
+	const unit = baseUnitLabel(baseUnit);
 	return `${formatCOP(baseUnitPrice(unitPriceBase, baseUnit))}/${unit}`;
 }
 
