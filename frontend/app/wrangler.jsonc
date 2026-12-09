@@ -10,8 +10,14 @@
 	},
 	"workers_dev": true,
 	"preview_urls": true,
-	// PROXY_SECRET es un secreto: se carga en Cloudflare (Settings > Variables and Secrets)
+	// PROXY_SECRET es un secreto: se carga en Cloudflare para producción y en Previews Base
 	"vars": {
 		"API_URL": "https://inflatco-app.onrender.com"
+	},
+	// Los previews no heredan vars de producción; no hay backend de staging separado
+	"previews": {
+		"vars": {
+			"API_URL": "https://inflatco-app.onrender.com"
+		}
 	}
 }

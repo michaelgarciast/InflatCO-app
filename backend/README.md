@@ -349,6 +349,7 @@ Worker `inflatco-app` (`frontend/app`) con Git integration (Workers Builds); es 
 | Build watch paths | `frontend/app/*` |
 | Versiones | `packageManager: bun@1.4.4` en `package.json` y `.node-version` (24) |
 | Variables | `API_URL` va en `wrangler.jsonc` (`vars`); `PROXY_SECRET` (el mismo de Render) como secreto del Worker. El build no necesita ninguna |
+| Previews | `API_URL` también va en `previews.vars`; `PROXY_SECRET` se define una vez en Previews Base con `npx wrangler preview base-config secret put PROXY_SECRET`. Como no hay backend de staging, los previews apuntan al mismo API de Render |
 
 `frontend/build.sh` reproduce el build de Cloudflare en local (sin `.env`).
 
