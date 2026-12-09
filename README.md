@@ -13,18 +13,9 @@ Aplicación para el seguimiento de precios de compras de mercado en Colombia. A 
 
 ## Arquitectura
 
-```
-Navegador / celular
-      │  mismo origen (*.workers.dev): SPA + /api/*
-      ▼
-Cloudflare Workers ──┬─ assets estáticos (SvelteKit, ssr = false)
-                     └─ proxy /api/* (X-Proxy-Secret) ──► NestJS en Render
-                                                              │
-                                    ┌─────────────────────────┼──────────────────────┐
-                                    ▼                         ▼                      ▼
-                              Neon Postgres          Neon Object Storage        Gemini API
-                              (datos + sesiones)     (fotos de facturas)
-```
+![Diagrama de arquitectura de InflatCO](docs/architecture/inflatco-architecture.svg)
+
+Flujo principal: la SPA en Cloudflare Workers sirve la interfaz y actúa como proxy de `/api/*` hacia NestJS; el backend concentra autenticación, datos, archivos e IA.
 
 - El navegador **nunca** llama a la API directamente: el proxy de SvelteKit reenvía la petición con la cookie de sesión y agrega `X-Proxy-Secret` y `X-Client-IP`. Así la cookie es del mismo sitio (`SameSite=Lax`) y no hace falta CORS.
 - Toda la lógica de negocio vive en el backend: el frontend solo muestra datos y hace de proxy.
@@ -36,6 +27,7 @@ Cloudflare Workers ──┬─ assets estáticos (SvelteKit, ssr = false)
 InflatCO-app/
 ├── backend/    API REST en NestJS 12 + Drizzle ORM + Neon
 ├── frontend/   App web en SvelteKit 3 + Svelte 5 + Tailwind (en frontend/app)
+├── docs/       Documentación y diagramas de arquitectura
 ├── .github/    CI (lint, tipos, tests y build de ambos lados)
 └── .husky/     Hooks de Git (pre-commit: lint + tipos, commit-msg: commitlint)
 ```

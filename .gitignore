@@ -16,6 +16,10 @@ coverage/
 # Config local de agentes
 .devin/
 
+# Artefactos generados localmente
+.archify/
+skills-lock.json
+
 # SO
 .DS_Store
 Thumbs.db
